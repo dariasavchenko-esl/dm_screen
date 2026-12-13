@@ -1018,7 +1018,7 @@ input[type=text],input[type=search],input[type=number],select,textarea{backgroun
 .cchip.dragging{opacity:.45}
 .cchip.drop-before{box-shadow:-3px 0 0 var(--accent)}
 .cchip.drop-after{box-shadow:3px 0 0 var(--accent)}
-.cd.more{background:transparent;color:var(--muted);box-shadow:none;text-shadow:none;padding:0 1px;min-width:0}
+.cd.cd-more{width:auto;background:transparent;color:var(--muted);box-shadow:none;text-shadow:none;padding:0 1px;min-width:0}
 /* точки состояний: цвет + две буквы; К — концентрация */
 .cd{--cd:#777;display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:17px;padding:0 3px;border-radius:9px;background:var(--cd);color:#fff;font-style:normal;font-family:var(--font-num);font-size:10.5px;font-weight:700;line-height:1;letter-spacing:-.02em;text-shadow:0 1px 0 rgba(0,0,0,.25)}
 .cd sub{font-size:8.5px;vertical-align:baseline;margin-left:1px;opacity:.9;position:static}
@@ -1033,6 +1033,22 @@ input[type=text],input[type=search],input[type=number],select,textarea{backgroun
 .init-t td.nowrap>*{vertical-align:middle}.ib-ph{display:inline-block;width:var(--tap-s)}
 @media (pointer:coarse){.init-t input.pcmod-in{height:30px}}
 @media (pointer:coarse){.cbar{--chip-h:56px}.cd{height:19px;min-width:21px;font-size:11.5px}.cd.conc{width:19px;min-width:19px}}
+
+/* ===== полоса инициативы: ниже карточки, квадратная клавиша инициативы (13.12, вечер) ===== */
+.cbar{--chip-h:40px}
+.cchip{padding:3px 7px 3px 4px;gap:6px}
+.cbody{gap:2px;width:100%}
+.crow{display:flex;align-items:center;gap:5px;min-width:0}
+.crow .hpbar{flex:1 1 40px;min-width:26px;margin-top:0}
+.cmeta .cd,.cmeta .cds{flex-shrink:0}
+.crow .cmeta{flex:0 0 auto}
+.crow .hpbar + .cmeta:empty{display:none}
+.cd{height:15px;min-width:17px;font-size:9.5px;border-radius:8px;padding:0 3px}
+.cd.conc{width:15px;min-width:15px}
+.cd sub{font-size:8px}
+.ci,.cchip .ci{width:26px!important;height:22px!important;min-width:26px;border-radius:4px!important;font-size:.74em!important;letter-spacing:-.02em}
+.cchip.cur .ci{box-shadow:0 0 0 1.5px var(--bg2),0 0 0 3px var(--accent)!important}
+@media (pointer:coarse){.cbar{--chip-h:46px}.cd{height:17px;min-width:19px;font-size:10.5px}.cd.conc{width:17px;min-width:17px}.ci,.cchip .ci{width:30px!important;height:26px!important}}
 </style>
 </head>
 <body>
@@ -3180,7 +3196,7 @@ function hpBar(c) {
   const pct = c.maxHp ? Math.max(0, Math.min(100, (c.hp / c.maxHp) * 100)) : 0;
   return `<span class="hpbar ${c.hp === 0 ? 'zero' : isBloodied(c) ? 'bloody' : ''}"><i style="width:${pct}%"></i>${c.temp ? `<em style="width:${Math.min(100, (c.temp / c.maxHp) * 100)}%"></em>` : ''}</span>`;
 }
-function chipMeta(c) {
+function chipMeta(c, max = 6) {
   const m = [];
   if (c.conc != null && c.conc !== false) m.push(`<i class="cd conc" title="Концентрация${c.conc && c.conc !== true ? ': ' + esc(c.conc) : ''}">К</i>`);
   c.cond.forEach(x => {
@@ -3191,7 +3207,7 @@ function chipMeta(c) {
   });
   if (c.exh) m.push(`<i class="cd exh" title="${esc('Exhaustion ' + c.exh + '. ' + EXH_TIP)}">И${c.exh}</i>`);
   if (c.ds) m.push(`<span class="cds" title="Спасброски от смерти: успехи ${c.ds.s}, провалы ${c.ds.f}">☠ ${c.ds.s}/${c.ds.f}</span>`);
-  if (m.length > 6) { const rest = m.length - 5; m.length = 5; m.push(`<i class="cd more" title="Ещё ${rest} — откройте карточку участника">+${rest}</i>`); }
+  if (m.length > max) { const rest = m.length - (max - 1); m.length = max - 1; m.push(`<i class="cd cd-more" title="Ещё ${rest} — откройте карточку участника">+${rest}</i>`); }
   return m.join('');
 }
 function renderCombatBar() {
@@ -3203,9 +3219,9 @@ function renderCombatBar() {
   const [enc] = findEnc(cb.encId);
   const selTab = activeGame().ui.tabs[activeGame().ui.active];
   const sel = selTab && selTab.t === 'cmb' ? selTab.id : null;
-  const chips = cb.list.map((c, i) => `<button class="cchip ${chipMeta(c) ? 'has-meta' : ''} ${cb.phase === 'run' && i === cb.turn ? 'cur' : ''} ${c.out ? 'out' : ''} ${c.kind === 'pc' ? 'pc' : ''} ${sel === c.id ? 'sel' : ''}" data-act="cb-open" data-id="${esc(c.id)}" draggable="true" title="${esc(c.name)} · инициатива ${c.init ?? '?'} (бонус ${signed(c.initMod || 0)}). Перетащите, чтобы поменять порядок">
+  const chips = cb.list.map((c, i) => `<button class="cchip ${hpBar(c) || chipMeta(c) ? 'has-meta' : ''} ${cb.phase === 'run' && i === cb.turn ? 'cur' : ''} ${c.out ? 'out' : ''} ${c.kind === 'pc' ? 'pc' : ''} ${sel === c.id ? 'sel' : ''}" data-act="cb-open" data-id="${esc(c.id)}" draggable="true" title="${esc(c.name)} · инициатива ${c.init ?? '?'} (бонус ${signed(c.initMod || 0)}). Перетащите, чтобы поменять порядок">
       <span class="ci">${c.init == null ? '?' : esc(c.init)}</span>
-      <span class="cbody"><span class="cn">${esc(c.name)}</span>${hpBar(c)}<span class="cmeta">${chipMeta(c)}</span></span></button>`).join('');
+      <span class="cbody"><span class="cn">${esc(c.name)}</span>${hpBar(c) || chipMeta(c) ? `<span class="crow">${hpBar(c)}<span class="cmeta">${chipMeta(c, hpBar(c) ? 4 : 7)}</span></span>` : ''}</span></button>`).join('');
   const ctl = cb.phase === 'init'
     ? `<div class="rnd">Инициатива</div><button class="btn sm primary" data-act="cb-begin">▶ Начать</button>`
     : `<div class="rnd" title="Раунд">Раунд <b>${cb.round}</b></div>${ib('cb-prev', '◀', 'Предыдущий ход (P)')}<button class="btn sm primary" data-act="cb-next" title="Следующий ход (N)">Ход ▶</button>`;
